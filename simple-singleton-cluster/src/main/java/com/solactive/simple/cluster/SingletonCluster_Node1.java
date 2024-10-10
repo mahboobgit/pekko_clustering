@@ -9,7 +9,7 @@ public class SingletonCluster_Node1
     public static void main(String[] args) throws InterruptedException {
         int port = 2551;
         String role = ROLES.Master.toString();
-        ActorRef actor = createSingletonActorSystem(port, role, "node1");
+        ActorRef actor = createSingletonActorSystem(port, role);
 
 
 //        System.out.println("Sending 1st message :::::::::::::::");

@@ -10,7 +10,7 @@ public class SingletonCluster_Node2
     {
         int port = 2552;
         String role = ROLES.Master.toString();
-        ActorRef actor = createSingletonActorSystem(port, role, "node2");
+        ActorRef actor = createSingletonActorSystem(port, role);
 
 //        System.out.println("Sending 1st message :::::::::::::::");
 //        actor.tell(String.format("1st message %s from %s", role, port), actor);

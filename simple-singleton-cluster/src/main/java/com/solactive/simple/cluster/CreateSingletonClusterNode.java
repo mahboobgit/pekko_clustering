@@ -14,15 +14,14 @@ public class CreateSingletonClusterNode
 {
     static String SINGLETON_ACTOR_SYSTEM_NAME = "SimpleSingletonCluster";
 
-    static ActorRef createSingletonActorSystem(int port, String role, String configSection)
+    static ActorRef createSingletonActorSystem(int port, String role)
     {
-        StringBuilder customSettings = new StringBuilder();
-        customSettings
-                .append(String.format("pekko.remote.artery.canonical.port = %s\n", port));
-                //.append( String.format("pekko.cluster.roles = [\"%s\"]", role));
+        StringBuilder customSettings = new StringBuilder(String.format("pekko.remote.artery.canonical.port = %s\n", port))
+                .append( String.format("pekko.cluster.roles = [\"%s\"]", role));
+
 
         Config config = ConfigFactory.parseString(customSettings.toString())
-                .withFallback(ConfigFactory.load("singleton-cluster.conf").getConfig(configSection));
+                .withFallback(ConfigFactory.load("singleton-cluster.conf"));
 
 
         ActorSystem system = ActorSystem.create(SINGLETON_ACTOR_SYSTEM_NAME, config);
@@ -31,7 +30,9 @@ public class CreateSingletonClusterNode
                 ClusterSingletonManager.props(
                         Props.create(SingletonClusteringActor.class),
                         PoisonPill.getInstance(),
-                        ClusterSingletonManagerSettings.create(system).withRole(role)
+                        ClusterSingletonManagerSettings
+                                .create(system)
+                                .withRole(role)
                 ),
                 "index-aggregator"
         );

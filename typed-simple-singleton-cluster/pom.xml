@@ -77,6 +77,29 @@
             <artifactId>pekko-serialization-jackson_2.13</artifactId>
         </dependency>
 
+        <!-- For UI -->
+        <dependency>
+            <groupId>org.apache.pekko</groupId>
+            <artifactId>pekko-http_2.13</artifactId>
+            <version>1.0.0</version>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.pekko</groupId>
+            <artifactId>pekko-http-core_2.13</artifactId>
+            <version>1.0.0</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.apache.pekko</groupId>
+            <artifactId>pekko-management_2.13</artifactId>
+            <version>1.0.0</version>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.pekko</groupId>
+            <artifactId>pekko-http-spray-json_2.13</artifactId>
+            <version>1.0.0</version>
+        </dependency>
+
 
     </dependencies>
 
