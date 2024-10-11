@@ -7,11 +7,12 @@ import org.apache.pekko.actor.typed.ActorRef;
 
 public class SingletonCluster_Worker_Node4
 {
-    private static int port = 2554;
-    private static String role = ROLES.Worker.toString();
 
     public static void main(String[] args) throws InterruptedException
     {
+        final int port = 2554;
+        final String role = ROLES.Worker.toString();
+
         ActorRef<Command> actor = CreateSingletonCluster.startCluster(port, role);
 
         System.out.println("Sending 1nd message :::::::::::::::");

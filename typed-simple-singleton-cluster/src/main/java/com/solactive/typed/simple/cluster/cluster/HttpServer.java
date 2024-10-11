@@ -25,10 +25,10 @@ import java.util.stream.StreamSupport;
 import static org.apache.pekko.http.javadsl.server.Directives.*;
 
 
-class HttpServer {
+public class HttpServer {
   private final ActorSystem<?> actorSystem;
 
-  static void start(ActorSystem<?> actorSystem) {
+  public static void start(ActorSystem<?> actorSystem) {
     final int port = memberPort(Cluster.get(actorSystem).selfMember());
     if (port >= 2551 && port <= 2559) {
       new HttpServer(port + 7000, actorSystem);
@@ -62,8 +62,8 @@ class HttpServer {
 
   private Route clusterState() {
     return get(
-        () -> respondWithHeader(RawHeader.create("Access-Control-Allow-Origin", "*"),
-            () -> complete(loadNodes(actorSystem).toJson()))
+      () -> respondWithHeader(RawHeader.create("Access-Control-Allow-Origin", "*"),
+      () -> complete(loadNodes(actorSystem).toJson()))
     );
   }
 
