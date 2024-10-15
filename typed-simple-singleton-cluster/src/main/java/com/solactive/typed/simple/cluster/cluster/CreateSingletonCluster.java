@@ -13,6 +13,7 @@ import org.apache.pekko.cluster.typed.Cluster;
 import org.apache.pekko.cluster.typed.ClusterSingleton;
 import org.apache.pekko.cluster.typed.ClusterSingletonSettings;
 import org.apache.pekko.cluster.typed.SingletonActor;
+import org.apache.pekko.management.javadsl.PekkoManagement;
 
 public class CreateSingletonCluster
 {
@@ -22,8 +23,10 @@ public class CreateSingletonCluster
     public static synchronized ActorRef<Command> startCluster(int port, String role)
     {
         String effectiveRole = role == null ? "default" : role;
+        int managementPort = port + 1000;
         StringBuilder customSettings = new StringBuilder(String.format("pekko.remote.artery.canonical.port = %s", port))
-                .append(String.format("\npekko.cluster.roles = [\"%s\"]", effectiveRole));
+                .append(String.format("\npekko.cluster.roles = [\"%s\"]", effectiveRole))
+                .append(String.format("\npekko.management.http.port = %s", managementPort));
 
         Config config = ConfigFactory
                 .parseString(customSettings.toString())
@@ -39,6 +42,10 @@ public class CreateSingletonCluster
         ClusterSingleton singleton = ClusterSingleton.get(system);
         ActorRef<Command> worker = singleton.init(SingletonActor.of(Worker.create(), "WorkerSingleton").withSettings(settings));
         waitForNodeToJoinCluster(system, Cluster.get(system));
+
+        PekkoManagement.get(system).start();
+        HttpServer.start(system);
+
         return worker;
     }
 

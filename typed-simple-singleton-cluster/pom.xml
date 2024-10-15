@@ -89,6 +89,7 @@
             <version>1.0.0</version>
         </dependency>
 
+        <!-- Pekko Management -->
         <dependency>
             <groupId>org.apache.pekko</groupId>
             <artifactId>pekko-management_2.13</artifactId>
@@ -96,10 +97,9 @@
         </dependency>
         <dependency>
             <groupId>org.apache.pekko</groupId>
-            <artifactId>pekko-http-spray-json_2.13</artifactId>
+            <artifactId>pekko-management-cluster-http_2.13</artifactId>
             <version>1.0.0</version>
         </dependency>
-
 
     </dependencies>
 

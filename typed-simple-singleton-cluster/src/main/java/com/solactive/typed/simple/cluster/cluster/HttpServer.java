@@ -30,13 +30,14 @@ public class HttpServer {
 
   public static void start(ActorSystem<?> actorSystem) {
     final int port = memberPort(Cluster.get(actorSystem).selfMember());
-    if (port >= 2551 && port <= 2559) {
-      new HttpServer(port + 7000, actorSystem);
-    } else {
-      final String message = String.format("HTTP server not started. Node port %d is invalid. The port must be >= 2551 and <= 2559.", port);
-      System.err.printf("%s%n", message);
-      throw new RuntimeException(message);
-    }
+    new HttpServer(port + 7000, actorSystem);
+//    if (port >= 2551 && port <= 2569) {
+//      new HttpServer(port + 7000, actorSystem);
+//    } else {
+//      final String message = String.format("HTTP server not started. Node port %d is invalid. The port must be >= 2551 and <= 2559.", port);
+//      System.err.printf("%s%n", message);
+//      throw new RuntimeException(message);
+//    }
   }
 
   private HttpServer(int port, ActorSystem<?> actorSystem) {
@@ -118,7 +119,7 @@ public class HttpServer {
   }
 
   private static boolean isValidPort(int port) {
-    return port >= 2551 && port <= 2559;
+    return port >= 2551 && port <= 2569;
   }
 
   private static int memberPort(Member member) {
@@ -129,7 +130,7 @@ public class HttpServer {
   }
 
   private static List<Integer> seedNodePorts(ActorSystem<?> actorSystem) {
-    return actorSystem.settings().config().getList("akka.cluster.seed-nodes")
+    return actorSystem.settings().config().getList("pekko.cluster.seed-nodes")
         .stream().map(s -> s.unwrapped().toString())
         .map(s -> {
           final String[] split = s.split(":");
@@ -152,18 +153,25 @@ public class HttpServer {
 
     void add(Member member, boolean leader, boolean oldest, boolean seedNode) {
       final int port = memberPort(member);
-      if (isValidPort(port)) {
-        nodes.add(new Node(port, state(member.status()), memberStatus(member.status()), leader, oldest, seedNode));
-      }
+      Set<String> roles = member.getRoles();
+      nodes.add(new Node(port, state(member.status()), memberStatus(member.status()), leader, oldest, seedNode, roles));
+//      if (isValidPort(port)) {
+//        nodes.add(new Node(port, state(member.status()), memberStatus(member.status()), leader, oldest, seedNode, roles));
+//      }
     }
 
     void addUnreachable(Member member) {
       final int port = memberPort(member);
-      if (isValidPort(port)) {
-        Node node = new Node(port, "unreachable", "unreachable", false, false, false);
-        nodes.remove(node);
-        nodes.add(node);
-      }
+      Set<String> roles = member.getRoles();
+      Node node = new Node(port, "unreachable", "unreachable", false, false, false, roles);
+      nodes.remove(node);
+      nodes.add(node);
+
+//      if (isValidPort(port)) {
+//        Node node = new Node(port, "unreachable", "unreachable", false, false, false, roles);
+//        nodes.remove(node);
+//        nodes.add(node);
+//      }
     }
 
     private static String state(MemberStatus memberStatus) {
@@ -224,14 +232,16 @@ public class HttpServer {
     public final boolean leader;
     public final boolean oldest;
     public final boolean seedNode;
+    public final Set<String> roles;
 
-    public Node(int port, String state, String memberState, boolean leader, boolean oldest, boolean seedNode) {
+    public Node(int port, String state, String memberState, boolean leader, boolean oldest, boolean seedNode, Set<String> roles) {
       this.port = port;
       this.state = state;
       this.memberState = memberState;
       this.leader = leader;
       this.oldest = oldest;
       this.seedNode = seedNode;
+      this.roles = roles;
     }
 
     @Override
