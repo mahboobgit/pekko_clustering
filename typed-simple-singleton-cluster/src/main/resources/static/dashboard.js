@@ -244,13 +244,22 @@ function drawNodePort(x, y, size, border, node) {
     .draw();
   Label()
     .setX(x + border * 2)
-    .setY(y + size / 6 + border * 2)
+    .setY(y + border * 4)
     .setW(size - border * 2)
     .setH(size / 6)
     .setBorder(border)
     .setValue(node.memberState)
     .setValueColor(color(255))
     .draw();
+  Label()
+      .setX(x + border)
+      .setY(y + border * 22)
+      .setW(size - border * 2)
+      .setH(size / 11)
+      .setBorder(border)
+      .setValue(node.roles[0])
+      .setValueColor(color(255))
+      .draw();
 }
 
 function drawNodeIfLeader(x, y, size, border, node) {
@@ -346,7 +355,7 @@ const Label = function () {
       fill(this.bgColor || color(0, 0));
       rect(cx, cy, cw, ch);
 
-      textSize(ch - cb * 2);
+      textSize(ch - cb * 3);
 
       if (this.key) {
         textAlign(LEFT, CENTER);
@@ -388,8 +397,41 @@ function requestClusterStateInterval() {
 
 function requestClusterStateFromNode(port) {
   const url = 'http://localhost:' + port + '/cluster-state';
+  let mgmtPort = Number(port) - 7000 + 1000;
+  const urlDomainEvents = 'http://localhost:' +   mgmtPort + '/cluster/domain-events';
 
   loadJSON(url, clusterStateUpdateNode, requestClusterStateFromNodeError);
+  //loadJSON(urlDomainEvents, clusterRoleUpdateNode, requestClusterStateFromNodeError);
+
+
+
+  // const eventSource = new EventSource(urlDomainEvents);
+  //
+  // // eventSource.addEventListener('error', (e) =>
+  // // {
+  // //   console.log(e);
+  // //   eventSource.close();
+  // // });
+  // //
+  // // eventSource.addEventListener('message', (e) =>
+  // // {
+  // //   console.log(e);
+  // // });
+  //
+  //
+  // eventSource.onmessage = function (event)
+  // {
+  //   eventData = JSON.parse(event.data);
+  //   console.log(eventData);
+  //   clusterRoleUpdateNode(data);
+  //
+  //   // if(event.event == "RoleLeaderChanged")
+  //   // {
+  //   //
+  //   //
+  //   // }
+  // }
+
 }
 
 const clusterState = clusterStateInit();
@@ -441,6 +483,7 @@ function clusterStateInit() {
       clusterState.members[member].nodes[node] = clusterStateNodeInit(node + 2551);
     }
   }
+  console.log(clusterState);
   return clusterState;
 }
 
@@ -461,6 +504,20 @@ function clusterStateUpdateNode(clusterStateFromNode) {
   }
 
   clusterStateUpdateSummary(clusterStateFromNode);
+}
+
+function clusterRoleUpdateNode(clusterRoleFromNode) {
+  //alert(clusterRoleFromNode);
+  const data = clusterStateFromNode;
+
+  // clusterStateNodeReset(clusterState.members[selfPort - 2551].nodes);
+  //
+  // for (let n = 0; n < clusterStateFromNode.nodes.length; n++) {
+  //   const port = clusterStateFromNode.nodes[n].port;
+  //   const node = clusterStateFromNode.nodes[n];
+  //   node.time = new Date().getTime();
+  //   clusterState.members[selfPort - 2551].nodes[port - 2551] = node;
+  // }
 }
 
 function clusterStateUpdateSummary(clusterStateFromNode) {

@@ -18,8 +18,11 @@ public class SingletonCluster_Master_Node3
         System.out.println("Sending 1nd message :::::::::::::::");
         actor.tell(new DoWork(String.format("%s from %s", role, port)));
 
-        Thread.sleep(50000);
-        System.out.println("Sending 2nd message :::::::::::::::");
-        actor.tell(new DoWork(String.format("%s from %s", role, port)));
+        double i = 1;
+        while(true) {
+            Thread.sleep(5000);
+            System.out.println(String.format("Sending %s message :::::::::::::::", i++));
+            actor.tell(new DoWork(String.format("%s from %s", role, port)));
+        }
     }
 }

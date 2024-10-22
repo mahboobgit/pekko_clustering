@@ -14,11 +14,39 @@ import org.apache.pekko.cluster.typed.ClusterSingleton;
 import org.apache.pekko.cluster.typed.ClusterSingletonSettings;
 import org.apache.pekko.cluster.typed.SingletonActor;
 import org.apache.pekko.management.javadsl.PekkoManagement;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public class CreateSingletonCluster
 {
     static String SINGLETON_ACTOR_SYSTEM_NAME = "SimpleSingletonCluster";
+    private static final Logger logger = LoggerFactory.getLogger(CreateSingletonCluster.class);
 
+    public static synchronized ActorRef<Command> startCluster(int port)
+    {
+
+        int managementPort = port + 1000;
+        StringBuilder customSettings = new StringBuilder(String.format("pekko.remote.artery.canonical.port = %s", port))
+                .append(String.format("\npekko.management.http.port = %s", managementPort));
+
+        Config config = ConfigFactory
+                .parseString(customSettings.toString())
+                .withFallback(ConfigFactory.load("singleton-cluster.conf"));
+
+        ActorSystem<?> system = ActorSystem.create(Behaviors.empty(), SINGLETON_ACTOR_SYSTEM_NAME, config);
+
+        ClusterSingletonSettings settings = ClusterSingletonSettings
+                .create(system);
+
+        ClusterSingleton singleton = ClusterSingleton.get(system);
+        ActorRef<Command> worker = singleton.init(SingletonActor.of(Worker.create(), "WorkerSingleton").withSettings(settings));
+        waitForNodeToJoinCluster(system, Cluster.get(system));
+
+        PekkoManagement.get(system).start();
+        HttpServer.start(system);
+
+        return worker;
+    }
 
     public static synchronized ActorRef<Command> startCluster(int port, String role)
     {
@@ -36,8 +64,7 @@ public class CreateSingletonCluster
 
         ClusterSingletonSettings settings = ClusterSingletonSettings
                 .create(system)
-                .withRole(effectiveRole)
-                .withNoDataCenter();
+                .withRole(effectiveRole);
 
         ClusterSingleton singleton = ClusterSingleton.get(system);
         ActorRef<Command> worker = singleton.init(SingletonActor.of(Worker.create(), "WorkerSingleton").withSettings(settings));
@@ -63,22 +90,24 @@ public class CreateSingletonCluster
 
     private static synchronized void waitForNodeToJoinCluster(ActorSystem<?> system, Cluster cluster)
     {
+        Member selfMember;
         while (true)
         {
-            Member selfMember = cluster.selfMember();
+            selfMember = cluster.selfMember();
             if (selfMember.status() == MemberStatus.up())
             {
-                system.log().info(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>  Cluster node is up: {}", selfMember);
+                logger.info(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>  Cluster node is up: {}", selfMember);
                 break;
             }
             try
             {
-                system.log().info("@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@   Cluster node is not up: {}", selfMember);
+                logger.info("@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@   Cluster node is not up: {}", selfMember);
                 Thread.sleep(1000);
             }
             catch (InterruptedException e)
             {
                 Thread.currentThread().interrupt();
+                return;
             }
         }
     }

@@ -14,6 +14,7 @@ import org.apache.pekko.http.javadsl.model.headers.RawHeader;
 import org.apache.pekko.http.javadsl.server.Route;
 import org.apache.pekko.http.javadsl.Http;
 import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import scala.Option;
 
 import java.io.Serializable;
@@ -25,19 +26,25 @@ import java.util.stream.StreamSupport;
 import static org.apache.pekko.http.javadsl.server.Directives.*;
 
 
-public class HttpServer {
+public class HttpServer
+{
   private final ActorSystem<?> actorSystem;
+  public static final Logger logger = LoggerFactory.getLogger(HttpServer.class);
 
   public static void start(ActorSystem<?> actorSystem) {
     final int port = memberPort(Cluster.get(actorSystem).selfMember());
-    new HttpServer(port + 7000, actorSystem);
-//    if (port >= 2551 && port <= 2569) {
-//      new HttpServer(port + 7000, actorSystem);
-//    } else {
-//      final String message = String.format("HTTP server not started. Node port %d is invalid. The port must be >= 2551 and <= 2559.", port);
-//      System.err.printf("%s%n", message);
-//      throw new RuntimeException(message);
-//    }
+
+    int httpPort = port + 7000;
+
+    try
+    {
+      new HttpServer(httpPort, actorSystem);
+      logger.info("HTTP Server started on port: {}", httpPort);
+    }
+    catch (Exception e)
+    {
+      logger.error("Failed to start HTTP Server at port {}.", httpPort, e);
+    }
   }
 
   private HttpServer(int port, ActorSystem<?> actorSystem) {
@@ -45,18 +52,19 @@ public class HttpServer {
     start(port);
   }
 
-  private void start(int port) {
+  private void start(int port)
+  {
     Http.get(actorSystem).newServerAt("localhost", port).bind(route());
     log().info("HTTP Server started on port {}", "" + port);
   }
 
   private Route route() {
     return concat(
-        path("", () -> getFromResource("dashboard.html", ContentTypes.TEXT_HTML_UTF8)),
-        path("dashboard.html", () -> getFromResource("dashboard.html", ContentTypes.TEXT_HTML_UTF8)),
-        path("dashboard.js", () -> getFromResource("dashboard.js", ContentTypes.APPLICATION_JSON)),
-        path("p5.js", () -> getFromResource("p5.js", ContentTypes.APPLICATION_JSON)),
-        path("favicon.ico", () -> getFromResource("favicon.ico", MediaTypes.IMAGE_X_ICON.toContentType())),
+        path("", () -> getFromResource("static/dashboard.html", ContentTypes.TEXT_HTML_UTF8)),
+        path("dashboard.html", () -> getFromResource("static/dashboard.html", ContentTypes.TEXT_HTML_UTF8)),
+        path("dashboard.js", () -> getFromResource("static/dashboard.js", ContentTypes.APPLICATION_JSON)),
+        path("p5.js", () -> getFromResource("static/p5.js", ContentTypes.APPLICATION_JSON)),
+        path("static/favicon.ico", () -> getFromResource("static/favicon.ico", MediaTypes.IMAGE_X_ICON.toContentType())),
         path("cluster-state", this::clusterState)
     );
   }
