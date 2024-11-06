@@ -6,6 +6,7 @@ import com.typesafe.config.Config;
 import com.typesafe.config.ConfigFactory;
 import org.apache.pekko.actor.typed.ActorRef;
 import org.apache.pekko.actor.typed.ActorSystem;
+import org.apache.pekko.actor.typed.Props;
 import org.apache.pekko.actor.typed.scaladsl.Behaviors;
 import org.apache.pekko.cluster.Member;
 import org.apache.pekko.cluster.MemberStatus;
@@ -34,6 +35,8 @@ public class CreateSingletonCluster
                 .withFallback(ConfigFactory.load("singleton-cluster.conf"));
 
         ActorSystem<?> system = ActorSystem.create(Behaviors.empty(), SINGLETON_ACTOR_SYSTEM_NAME, config);
+        //Setting up cluster listener
+        system.systemActorOf(SimpleClusterListener.create(), "listener", Props.empty());
 
         ClusterSingletonSettings settings = ClusterSingletonSettings
                 .create(system);
@@ -50,21 +53,29 @@ public class CreateSingletonCluster
 
     public static synchronized ActorRef<Command> startCluster(int port, String role)
     {
-        String effectiveRole = role == null ? "default" : role;
         int managementPort = port + 1000;
         StringBuilder customSettings = new StringBuilder(String.format("pekko.remote.artery.canonical.port = %s", port))
-                .append(String.format("\npekko.cluster.roles = [\"%s\"]", effectiveRole))
-                .append(String.format("\npekko.management.http.port = %s", managementPort));
+              .append(String.format("\npekko.management.http.port = %s", managementPort));
+
+        if (role != null)
+        {
+            customSettings = customSettings
+                  .append(String.format("\npekko.cluster.roles = [\"%s\"]", role));
+        }
 
         Config config = ConfigFactory
                 .parseString(customSettings.toString())
                 .withFallback(ConfigFactory.load("singleton-cluster.conf"));
 
         ActorSystem<?> system = ActorSystem.create(Behaviors.empty(), SINGLETON_ACTOR_SYSTEM_NAME, config);
+        //Setting up cluster listener
+        system.systemActorOf(SimpleClusterListener.create(), "listener", Props.empty());
 
         ClusterSingletonSettings settings = ClusterSingletonSettings
-                .create(system)
-                .withRole(effectiveRole);
+                .create(system);
+
+        if(role != null)
+                settings = settings.withRole(role);
 
         ClusterSingleton singleton = ClusterSingleton.get(system);
         ActorRef<Command> worker = singleton.init(SingletonActor.of(Worker.create(), "WorkerSingleton").withSettings(settings));

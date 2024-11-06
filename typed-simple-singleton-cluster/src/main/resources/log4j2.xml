@@ -1,13 +1,37 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Configuration status="WARN">
+
+    <Properties>
+        <Property name="log-path">/var/log/solactive/</Property>
+        <Property name="pattern">%d{ABSOLUTE} %5p %X{process} %c{1} - %m%n</Property>
+        <Property name="appName">typed-simple-singleton-cluster</Property>
+    </Properties>
+
     <Appenders>
         <Console name="Console" target="SYSTEM_OUT">
             <PatternLayout pattern="%d{HH:mm:ss.SSS} [%t] %-5level %logger{36} - %msg%n"/>
         </Console>
     </Appenders>
+    <Appenders>
+        <RollingFile name="all"
+                     fileName="/Users/mrahman/Documents/rnd/java/akka-cluster-demo/log/${appName}.log"
+                     filePattern="/Users/mrahman/Documents/rnd/java/akka-cluster-demo/log/${appName}.log.%d{yyyy-MM-dd}">
+            <!-- https://logging.apache.org/log4j/2.0/manual/filters.html#ThresholdFilter -->
+            <ThresholdFilter level="DEBUG" />
+            <!-- https://logging.apache.org/log4j/2.0/manual/layouts.html#PatternLayout -->
+            <PatternLayout>
+                <pattern>${pattern}</pattern>
+            </PatternLayout>
+            <Policies>
+                <TimeBasedTriggeringPolicy/>
+            </Policies>
+        </RollingFile>
+    </Appenders>
+
     <Loggers>
         <Root level="debug">
             <AppenderRef ref="Console"/>
+            <AppenderRef ref="all"/>
         </Root>
     </Loggers>
 </Configuration>

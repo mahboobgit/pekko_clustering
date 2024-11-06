@@ -13,17 +13,25 @@
     <artifactId>typed-simple-singleton-cluster</artifactId>
 
     <properties>
-        <scala-library.version>2.13.11</scala-library.version>
+        <pekko-bom.version>1.1.2</pekko-bom.version>
+        <scala-library.version>3.3.3</scala-library.version>
         <config.version>1.4.3</config.version>
-        <pekko-http.version>1.0.0</pekko-http.version>
-        <pekko-management.version>1.0.0</pekko-management.version>
+        <pekko-http.version>1.1.0</pekko-http.version>
+        <pekko-management.version>1.1.0</pekko-management.version>
     </properties>
 
     <dependencyManagement>
         <dependencies>
             <dependency>
+                <groupId>org.apache.pekko</groupId>
+                <artifactId>pekko-bom_3</artifactId>
+                <version>${pekko-bom.version}</version>
+                <scope>import</scope>
+                <type>pom</type>
+            </dependency>
+            <dependency>
                 <groupId>org.scala-lang</groupId>
-                <artifactId>scala-library</artifactId>
+                <artifactId>scala3-library_3</artifactId>
                 <version>${scala-library.version}</version>
             </dependency>
             <dependency>
@@ -37,21 +45,21 @@
     <dependencies>
         <dependency>
             <groupId>org.apache.pekko</groupId>
-            <artifactId>pekko-actor-typed_2.13</artifactId>
+            <artifactId>pekko-actor-typed_3</artifactId>
         </dependency>
         <dependency>
             <groupId>org.apache.pekko</groupId>
-            <artifactId>pekko-cluster-typed_2.13</artifactId>
+            <artifactId>pekko-cluster-typed_3</artifactId>
         </dependency>
         <dependency>
             <groupId>org.apache.pekko</groupId>
-            <artifactId>pekko-cluster-tools_2.13</artifactId>
+            <artifactId>pekko-cluster-tools_3</artifactId>
         </dependency>
 
         <!-- for serialization of objects-->
         <dependency>
             <groupId>org.apache.pekko</groupId>
-            <artifactId>pekko-serialization-jackson_2.13</artifactId>
+            <artifactId>pekko-serialization-jackson_3</artifactId>
         </dependency>
 
 <!--        <dependency>-->
@@ -63,6 +71,11 @@
 <!--            <artifactId>config</artifactId>-->
 <!--        </dependency>-->
 
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-api</artifactId>
+            <version>2.0.16</version>
+        </dependency>
 
         <dependency>
             <groupId>org.apache.logging.log4j</groupId>
@@ -76,37 +89,37 @@
         </dependency>
         <dependency>
             <groupId>org.apache.logging.log4j</groupId>
-            <artifactId>log4j-slf4j-impl</artifactId>
+            <artifactId>log4j-slf4j2-impl</artifactId>
             <version>2.24.1</version>
         </dependency>
 
         <!-- for serialization of objects-->
         <dependency>
             <groupId>org.apache.pekko</groupId>
-            <artifactId>pekko-serialization-jackson_2.13</artifactId>
+            <artifactId>pekko-serialization-jackson_3</artifactId>
         </dependency>
 
         <!-- For UI -->
         <dependency>
             <groupId>org.apache.pekko</groupId>
-            <artifactId>pekko-http_2.13</artifactId>
+            <artifactId>pekko-http_3</artifactId>
             <version>${pekko-http.version}</version>
         </dependency>
         <dependency>
             <groupId>org.apache.pekko</groupId>
-            <artifactId>pekko-http-core_2.13</artifactId>
+            <artifactId>pekko-http-core_3</artifactId>
             <version>${pekko-http.version}</version>
         </dependency>
 
         <!-- Pekko Management -->
         <dependency>
             <groupId>org.apache.pekko</groupId>
-            <artifactId>pekko-management_2.13</artifactId>
+            <artifactId>pekko-management_3</artifactId>
             <version>${pekko-management.version}</version>
         </dependency>
         <dependency>
             <groupId>org.apache.pekko</groupId>
-            <artifactId>pekko-management-cluster-http_2.13</artifactId>
+            <artifactId>pekko-management-cluster-http_3</artifactId>
             <version>${pekko-management.version}</version>
         </dependency>
 

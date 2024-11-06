@@ -45,7 +45,7 @@ public class Worker extends AbstractBehavior<Command>
 
     private Behavior<Command> onDoWork(DoWork doWork)
     {
-        //System.out.println("doWork message received " + doWork);
+        System.out.println("############################################# -> MESSAGE: " + doWork.message);
         getContext().getLog().info("############################################# -> MESSAGE: {}", doWork.message);
         return this;
     }
