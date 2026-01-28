@@ -31,20 +31,27 @@ public class HttpServer
   private final ActorSystem<?> actorSystem;
   public static final Logger logger = LoggerFactory.getLogger(HttpServer.class);
 
-  public static void start(ActorSystem<?> actorSystem) {
-    final int port = memberPort(Cluster.get(actorSystem).selfMember());
+  public static void start(ActorSystem<?> actorSystem, int constantToAddToServicePortToClusterDashboardPort) {
+    Member member = Cluster.get(actorSystem).selfMember();
+    final int port = memberPort(member);
+    final String host = memberHost(member);
 
-    int httpPort = port + 7000;
+    int httpPort = port + constantToAddToServicePortToClusterDashboardPort; // 7000;
 
     try
     {
-      new HttpServer(httpPort, actorSystem);
-      logger.info("HTTP Server started on port: {}", httpPort);
+      new HttpServer(host, httpPort, actorSystem);
+      logger.info("HTTP Server started on http://{}:{}", host, httpPort);
     }
     catch (Exception e)
     {
-      logger.error("Failed to start HTTP Server at port {}.", httpPort, e);
+      logger.error("Failed to start HTTP Server {}:{}.", host, httpPort, e);
     }
+  }
+
+  private HttpServer(String host, int port, ActorSystem<?> actorSystem) {
+    this.actorSystem = actorSystem;
+    start(host, port);
   }
 
   private HttpServer(int port, ActorSystem<?> actorSystem) {
@@ -52,10 +59,15 @@ public class HttpServer
     start(port);
   }
 
+  private void start(String host, int port)
+  {
+    Http.get(actorSystem).newServerAt(host, port).bind(route());
+    log().info("HTTP Server started on port {}:{}", host, port);
+  }
+
   private void start(int port)
   {
-    Http.get(actorSystem).newServerAt("localhost", port).bind(route());
-    log().info("HTTP Server started on port {}", "" + port);
+    start("localhost", port);
   }
 
   private Route route() {
@@ -130,12 +142,22 @@ public class HttpServer
     return port >= 2551 && port <= 2569;
   }
 
-  private static int memberPort(Member member) {
+  private static int memberPort(Member member)
+  {
     final Option<Object> portOption = member.address().port();
     return portOption.isDefined()
         ? Integer.parseInt(portOption.get().toString())
         : 0;
   }
+
+  private static String memberHost(Member member)
+  {
+    final Option<String> hostOption = member.address().host();
+    return hostOption.isDefined()
+          ? hostOption.get().toString()
+          : "localhost";
+  }
+
 
   private static List<Integer> seedNodePorts(ActorSystem<?> actorSystem) {
     return actorSystem.settings().config().getList("pekko.cluster.seed-nodes")
@@ -150,28 +172,30 @@ public class HttpServer
     private static final long serialVersionUID = 1L;
     public final int selfPort;
     public final boolean leader;
-    public final boolean oldest;
+    //public final boolean oldest;
     public List<Node> nodes = new ArrayList<>();
 
     public Nodes(int selfPort, boolean leader, boolean oldest) {
       this.selfPort = selfPort;
       this.leader = leader;
-      this.oldest = oldest;
+      //this.oldest = oldest;
     }
 
     void add(Member member, boolean leader, boolean oldest, boolean seedNode) {
+      final String host = memberHost(member);
       final int port = memberPort(member);
       Set<String> roles = member.getRoles();
-      nodes.add(new Node(port, state(member.status()), memberStatus(member.status()), leader, oldest, seedNode, roles));
+      nodes.add(new Node(host, port, state(member.status()), memberStatus(member.status()), leader, oldest, seedNode, roles));
 //      if (isValidPort(port)) {
 //        nodes.add(new Node(port, state(member.status()), memberStatus(member.status()), leader, oldest, seedNode, roles));
 //      }
     }
 
     void addUnreachable(Member member) {
+      final String host = memberHost(member);
       final int port = memberPort(member);
       Set<String> roles = member.getRoles();
-      Node node = new Node(port, "unreachable", "unreachable", false, false, false, roles);
+      Node node = new Node(host, port, "unreachable", "unreachable", false, false, false, roles);
       nodes.remove(node);
       nodes.add(node);
 
@@ -182,7 +206,8 @@ public class HttpServer
 //      }
     }
 
-    private static String state(MemberStatus memberStatus) {
+    private static String state(MemberStatus memberStatus)
+    {
       if (memberStatus.equals(MemberStatus.down())) {
         return "down";
       } else if (memberStatus.equals(MemberStatus.joining())) {
@@ -234,6 +259,7 @@ public class HttpServer
 
   public static class Node implements Serializable {
     private static final long serialVersionUID = 1L;
+    public final String host;
     public final int port;
     public final String state;
     public final String memberState;
@@ -242,7 +268,8 @@ public class HttpServer
     public final boolean seedNode;
     public final Set<String> roles;
 
-    public Node(int port, String state, String memberState, boolean leader, boolean oldest, boolean seedNode, Set<String> roles) {
+    public Node(String host, int port, String state, String memberState, boolean leader, boolean oldest, boolean seedNode, Set<String> roles) {
+      this.host = host;
       this.port = port;
       this.state = state;
       this.memberState = memberState;

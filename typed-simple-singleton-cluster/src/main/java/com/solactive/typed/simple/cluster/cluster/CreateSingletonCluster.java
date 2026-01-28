@@ -45,8 +45,8 @@ public class CreateSingletonCluster
         ActorRef<Command> worker = singleton.init(SingletonActor.of(Worker.create(), "WorkerSingleton").withSettings(settings));
         waitForNodeToJoinCluster(system, Cluster.get(system));
 
-        PekkoManagement.get(system).start();
-        HttpServer.start(system);
+        PekkoManagement.get(system).start().thenAccept(uri -> System.out.println (String.format("Pekko HTTP management endpoint running on port %s started." + uri)));
+        HttpServer.start(system, 7000);
 
         return worker;
     }
@@ -55,7 +55,8 @@ public class CreateSingletonCluster
     {
         int managementPort = port + 1000;
         StringBuilder customSettings = new StringBuilder(String.format("pekko.remote.artery.canonical.port = %s", port))
-              .append(String.format("\npekko.management.http.port = %s", managementPort));
+              .append(String.format("%npekko.management.http.port = %s", managementPort));
+              //.append(String.format("%npekko.cluster.management.cluster.http.enabled = true"));
 
         if (role != null)
         {
@@ -68,6 +69,10 @@ public class CreateSingletonCluster
                 .withFallback(ConfigFactory.load("singleton-cluster.conf"));
 
         ActorSystem<?> system = ActorSystem.create(Behaviors.empty(), SINGLETON_ACTOR_SYSTEM_NAME, config);
+
+        PekkoManagement.get(system).start().thenAccept(uri -> logger.info(String.format("Pekko HTTP management endpoint running on: %s." + uri)));;
+        HttpServer.start(system, 7000);
+
         //Setting up cluster listener
         system.systemActorOf(SimpleClusterListener.create(), "listener", Props.empty());
 
@@ -80,10 +85,6 @@ public class CreateSingletonCluster
         ClusterSingleton singleton = ClusterSingleton.get(system);
         ActorRef<Command> worker = singleton.init(SingletonActor.of(Worker.create(), "WorkerSingleton").withSettings(settings));
         waitForNodeToJoinCluster(system, Cluster.get(system));
-
-        PekkoManagement.get(system).start();
-        HttpServer.start(system);
-
         return worker;
     }
 
@@ -99,20 +100,39 @@ public class CreateSingletonCluster
         ActorSystem.create(ClusterListenerActor.create(), SINGLETON_ACTOR_SYSTEM_NAME, config);
     }
 
+    private static boolean delayLogMessage(long startTime, long endTime, long msDelayInLogging)
+    {
+        return startTime - endTime > msDelayInLogging;
+    }
+
     private static synchronized void waitForNodeToJoinCluster(ActorSystem<?> system, Cluster cluster)
     {
+
+        long startMonitoring = System.currentTimeMillis();
+
         Member selfMember;
+
         while (true)
         {
             selfMember = cluster.selfMember();
-            if (selfMember.status() == MemberStatus.up())
+            if (selfMember.status() == MemberStatus.up() && !Thread.currentThread().isInterrupted())
             {
                 logger.info(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>  Cluster node is up: {}", selfMember);
                 break;
             }
+
+            long timeElapsed = System.currentTimeMillis() - startMonitoring;
+            if(timeElapsed >= 60000)
+            {
+                logger.warn("@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@   Cluster node has not joined cluster since {} min. Continues to try joining. {}", String.format("%.3f", (double)timeElapsed / 60000), selfMember);
+            }
+            else
+            {
+                logger.info("@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@   Cluster node is NOT up: {}", selfMember);
+            }
+
             try
             {
-                logger.info("@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@   Cluster node is not up: {}", selfMember);
                 Thread.sleep(1000);
             }
             catch (InterruptedException e)
@@ -121,6 +141,7 @@ public class CreateSingletonCluster
                 return;
             }
         }
+        logger.info("@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@>  Cluster node is UP: {}", selfMember);
     }
 
 }
